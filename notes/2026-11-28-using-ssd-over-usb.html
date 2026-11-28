@@ -158,8 +158,8 @@
             </p>
             <ol>
               <li>
-                컨트롤러가 SCSI <code>UNMAP</code>을 지원하고, 운영체제가 알아서 discard에 필요한 값을
-                계산해서 사용하고 있다.
+                컨트롤러가 SCSI <code>UNMAP</code>을 지원하고, 운영체제가 알아서 discard를 기능을
+                사용하고 있다.
               </li>
               <li>
                 컨트롤러가 SCSI <code>UNMAP</code>을 지원하고 있지만, 모종의 이유로 운영체제가
@@ -190,8 +190,8 @@ sda           0        0B       0B         0
 └─sda2        0        0B       0B         0
 </code></pre>
             <p>
-              하드웨어에서 TRIM과 UNMAP을 지원하는데 OS에서 설정을 안하는 경우라면 2가지를
-              확인해봐야 한다.
+              OS에서 discard 기능을 쓰고 있진 않지만, 하드웨어에서 TRIM과 UNMAP이 지원되는지
+              여부는 다음 2가지를 확인해보면 된다.
             </p>
             <ol>
               <li>
@@ -206,11 +206,6 @@ sda           0        0B       0B         0
             </p>
             <pre><code>apt install sg3-utils
 </code></pre>
-            <p>
-              <strong>참고로, 다음 명령어들은 SCSI 컨트롤러에 직접 질의하기 때문에 심각한 펌웨어
-                버그가 있다면 컨트롤러나 디스크가 벽돌이 될 수도 있다. 대부분의 경우 큰 문제는
-                없겠지만 리스크를 감수하기 싫다면 그냥 안 하는 게 낫다.</strong>
-            </p>
             <p>
               <code>sg_vpd -p 0x00</code>로 VPD (Vital Product Data) 페이지 목록을 가져온다. <code>0x00</code>에는
               지원하는 VPD 페이지 목록이 담겨 있다.
@@ -310,7 +305,7 @@ fstrim: /: the discard operation is not supported
               바꾼 후 실행한 결과이다. 아마 미사용 공간을 전부 다 TRIM한 것 같다.
             </p>
             <h3>
-              부록: SCSI 명령어 ↔ ATA 명령어 간 매핑
+              SCSI 명령어 ↔ ATA 명령어 간 매핑
             </h3>
             <p>
               SCSI / ATA Translation (줄여서 SAT)라고 하는 표준을 통해 SCSI 레이어를 거쳐서

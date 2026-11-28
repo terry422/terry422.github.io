@@ -17,5 +17,5 @@
 }
 
 .post-body pre {
-  overflow-x: scroll;
+  overflow-x: auto;
 }

@@ -73,3 +73,12 @@ body {
   font-weight: 800;
   font-style: normal;
 }
+
+pre:has(code) {
+  background-color: lightgray;
+  padding: 12px;
+}
+
+img {
+  max-width: 100%;
+}

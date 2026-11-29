@@ -58,11 +58,11 @@
                 올려두고 RTL9210 칩이 달려 있는 경우도 있었다. 제품 번호도 안 바꾸고...
               </li>
               <li>
-                <strong>ASMedia 칩도 펌웨어 버전에 따라 지원하는 기능이 다르다.</strong> 어떤 건 SCSI
-                <code>UNMAP</code> (=<code>TRIM</code>) 지원이 들어가 있고, 어떤 건 디스크 수면 기능이 들어
-                있고... 정말 최악인 건 펌웨어 도구가 공식적으로 공개가 안되어 있고 사설
-                사이트를 통해서나 구할 수 있는데, 악성코드가 유포되기 딱 좋은 환경으로
-                보인다.
+                <strong>ASMedia 칩도 펌웨어 버전에 따라 지원하는 기능이 다르다.</strong> 어떤 건 TRIM
+                지원이 들어가 있고, 어떤 건 디스크 수면 기능이 들어 있고... 그나마 일부
+                판매자는 펌웨어 도구를 제공하는 경우도 있다. 펍업 중 벽돌이나 악성코드의
+                위험 때문에 적극 권장하긴 어렵겠으나 사설 사이트에 돌아다니는 도구를 사용할
+                수도 있다.
               </li>
             </ul>
             <p>
@@ -177,10 +177,10 @@
             </p>
             <ul>
               <li>
-                <code>BOT</code>: CBW (Command Block Wrapper)로 SCSI CDB를 감쌈
+                <code>BOT</code>: Command Block Wrapper (CBW)로 SCSI CDB를 감쌈
               </li>
               <li>
-                <code>UAS</code>: CIU (Command Information Unit)으로 SCSI CDB를 감쌈
+                <code>UAS</code>: Command Information Unit (Command IU)으로 SCSI CDB를 감쌈
               </li>
             </ul>
             <p>
@@ -194,6 +194,12 @@
               SATA-to-USB 어댑터에서 사용하는 컨트롤러마다 지원하는 SCSI 커맨드가 다르다.
               <code>READ</code>와 <code>WRITE</code> 같은 데이터 명령어만 구현되어 있으면 제 아무리 디스크가
               <code>TRIM</code>이나 <code>SECURE ERASE</code> 같은 고급 기능을 지원하고 있어도 사용할 수 없다.
+            </p>
+            <p>
+              간단하게 설명하면 SATA-to-USB 내의 USB 컨트롤러는 SCSI 디바이스로서, OS로부터
+              받은 SCSI 명령어를 ATA 명령어로 변환해서 백단의 SATA 디바이스로 보내준다. 이런
+              동작을 표준화한 게 SCSI / ATA Translation (줄여서 SAT)인데, 이 표준에 의해서
+              SCSI <code>UNMAP</code>은 ATA <code>TRIM</code>에 매핑되게 된다.
             </p>
             <p>
               보통 <code>BOT</code>과 <code>UAS</code> 프로토콜은 사람들이 잘 확인하는데, 어떤 SCSI 커맨드가
@@ -239,8 +245,9 @@ sda           0        0B       0B         0
 └─sda2        0        0B       0B         0
 </code></pre>
             <p>
-              하드웨어에서 <code>TRIM</code>과 <code>UNMAP</code>이 지원되는지 여부는 다음 2가지를 확인해보면
-              된다.
+              위와 같이 미지원으로 출력되어도, 하드웨어에서는 지원하는데 OS에서 자동으로
+              설정하지 못하는 경우도 있다. 이런 경우에 해당하는지 알아보려면 다음 2가지를
+              확인하면 된다.
             </p>
             <ol>
               <li>
@@ -319,26 +326,39 @@ Logical block provisioning VPD page (SBC)
             </p>
             <ol>
               <li>
-                SCSI 디바이스의 <code>provisioning_mode</code>를 <code>unmap</code>으로 설정
+                <p>
+                  SCSI 디스크의 <code>provisioning_mode</code>를 <code>unmap</code>으로 설정
+                </p>
+                <pre><code>echo unmap &gt; '/sys/block/sda/device/scsi_disk/0:0:0:0/provisioning_mode'
+</code></pre>
               </li>
               <li>
-                블럭 디바이스의 <code>discard_max_bytes</code>를 <strong>최대 unmap 가능한 논리 블럭 카운트
-                  × 논리 블럭의 크기 (바이트)</strong> 로 설정한다.
+                <p>
+                  블럭 디바이스의 <code>discard_max_bytes</code>를 <strong>최대 unmap 가능한 논리 블럭 카운트
+                    × 논리 블럭의 크기 (바이트)</strong> 로 설정
+                </p>
+                <pre><code>echo 2147450880 &gt; /sys/block/sda/queue/discard_max_bytes
+</code></pre>
+                <p>
+                  최대 unmap 가능한 논리 블럭 카운트는 <code>sg_vpd -p bl /dev/sda</code>에서 <code>Maximum unmap LBA count</code> 부분을 보면 된다. 논리 블럭의 크기는 <code>lsblk</code>으로
+                  확인하거나 <code>/sys/block/sda/queue/logical_block_size</code>를 확인하면 된다.
+                </p>
               </li>
               <li>
-                재부팅 시에도 적용되도록 udev 규칙 <code>ATTR{provisioning_mode}="unmap"</code>을 추가
+                <p>
+                  재부팅 시에도 적용되도록 udev 규칙을 추가
+                </p>
+                <pre><code>tee /etc/udev/rules.d/10-enable-trim-for-asmedia.rules &lt;&lt;EOF
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="55aa", ATTR{device/scsi_disk/*/provisioning_mode}="unmap", ATTR{queue/discard_max_bytes}="2147450880"
+EOF
+</code></pre>
               </li>
             </ol>
+            <h3>
+              <code>TRIM</code> 테스트하기
+            </h3>
             <p>
-              설정 방법은 다음 글을 참고.
-              <a href="https://www.jeffgeerling.com/blog/2020/enabling-trim-on-external-ssd-on-raspberry-pi/">https://www.jeffgeerling.com/blog/2020/enabling-trim-on-external-ssd-on-raspberry-pi/</a>
-            </p>
-            <p>
-              여기까지 설정이 잘 되었다면 <code>fstrim</code>을 실행했을 때 잘 정리되는 것을 볼 수
-              있다.
-            </p>
-            <p>
-              지원이 안되는 경우에는 다음과 같이 출력된다.
+              지원이 안되는 경우에는 <code>fstrim</code>을 실행했을 때 다음과 같이 출력된다.
             </p>
             <pre><code># fstrim -v /
 fstrim: /: the discard operation is not supported
@@ -350,17 +370,35 @@ fstrim: /: the discard operation is not supported
 /: 112.3 GiB (120553152512 bytes) trimmed
 </code></pre>
             <p>
-              참고로 위의 경우에는 UNMAP 미지원되는 환경에서 사용하던 디스크를 SATA-to-USB만
-              바꾼 후 실행한 결과이다. 아마 미사용 공간을 전부 다 <code>TRIM</code>한 것 같다.
+              <code>TRIM</code> 대상 블록을 관리하는 방식은 개별 파일시스템마다 다르다. 예를 들어서,
+              ext4의 경우에는 <code>TRIM</code>한 블럭을 기억해뒀다가 변화가 없는 블럭은 다음 정리 시에
+              건너뛰지만, 재부팅 후에는 해당 기억이 전부 사라져 모든 미사용 블럭을 다시
+              <code>TRIM</code>하게 된다.
             </p>
-            <h3>
-              SCSI 명령어 ↔ ATA 명령어 간 매핑
-            </h3>
             <p>
-              SCSI / ATA Translation (줄여서 SAT)라고 하는 표준을 통해 SCSI 레이어를 거쳐서
-              ATA 디바이스와 어떻게 소통할 수 있는지 굉장히 잘 정의되어 있다. 이 표준도 T10
-              기술 위원회에서 개발했다.
+              만약 <code>hdparm -I</code>에서 <code>Deterministic read ZEROs after TRIM</code>이 반환되었다면,
+              <code>TRIM</code> 후 읽기 시 확정적으로 0이 반환됨을 알 수 있다. 이걸 활용해서 <code>UNMAP</code> →
+              <code>TRIM</code>이 정상 동작하는지 확인해볼 수 있다.
             </p>
+            <ol>
+              <li>
+                <code>dd if=/dev/random of=./testfile count=16 bs=512 oflag=direct</code>로 페이지
+                캐시를 건너뛰고 디스크에 직접 쓰기 실행
+              </li>
+              <li>
+                <code>hdparm --fibmap ./testfile</code>로 파일이 저장된 LBA 확인
+              </li>
+              <li>
+                <code>hdparm --read-sector "2에서 확인한 LBA" /dev/sda</code>로 정상 쓰기 확인
+              </li>
+              <li>
+                <code>rm ./testfile</code> 후 <code>fstrim -v .</code> 실행 (TRIM 가능할 때까지 시간이 좀 걸릴 수
+                있음)
+              </li>
+              <li>
+                <code>hdparm --read-sector "2에서 확인한 LBA" /dev/sda</code>로 0만 반환되는 것을 확인
+              </li>
+            </ol>
             <h2>
               4. 내가 사용해본 SATA-to-USB
             </h2>

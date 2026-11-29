@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
-    <title>USB 너머로 SATA SSD를 쓸 때 유의할 점</title>
+    <title>SATA-to-USB 제품 알아보기</title>
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap" rel="stylesheet">
@@ -20,19 +20,68 @@
           <hr>
           <div>
             <h1>
-              USB 너머로 SATA SSD를 쓸 때 유의할 점
+              SATA-to-USB 제품 알아보기
             </h1>
             <p>
               SATA SSD나 HDD에 USB 어댑터를 달아서 외장 저장장치로 쓰는 경우가 종종 있다.
-            </p>
-            <p>
-              <img alt="SATA to USB 예시" src="/static/img/notes/sata-to-usb1.jpg">
-            </p>
-            <p>
               외관은 다 비슷해보이지만 세부 스펙에서 주의할 점이 몇 가지 있다.
             </p>
             <h2>
-              데이터 프로토콜
+              1. USB 컨트롤러 칩
+            </h2>
+            <p>
+              SATA-to-USB 제품에 달리는 컨트롤러는 보통 다음 4개 제조사 것을 사용한다.
+            </p>
+            <ul>
+              <li>
+                ASMedia (<code>ASMxxxx</code>)
+              </li>
+              <li>
+                JMicron (<code>JMxxxx</code>)
+              </li>
+              <li>
+                Realtek (<code>RTLxxxx</code>)
+              </li>
+              <li>
+                VIA (<code>VLxxxx</code>)
+              </li>
+            </ul>
+            <p>
+              찾아보면 ASMedia를 가장 좋게 봐주는 것 같다. 그러면 'ASMedia 칩이 달린 걸 사면
+              끝 아닌가?' 싶을텐데,
+            </p>
+            <ul>
+              <li>
+                <strong>어댑터에 무슨 칩을 사용했는지 불투명한 경우가 굉장히 많다.</strong> 제품 설명을
+                보면 대부분 데이터 전송 속도나 UASP 지원만 강조하고, 안에 무슨 컨트롤러가
+                들어가 있는지는 거의 말을 안해준다. 심지어 제품 설명에는 ASM1153E 그림을
+                올려두고 RTL9210 칩이 달려 있는 경우도 있었다. 제품 번호도 안 바꾸고...
+              </li>
+              <li>
+                <strong>ASMedia 칩도 펌웨어 버전에 따라 지원하는 기능이 다르다.</strong> 어떤 건 SCSI
+                <code>UNMAP</code> (=<code>TRIM</code>) 지원이 들어가 있고, 어떤 건 디스크 수면 기능이 들어
+                있고... 정말 최악인 건 펌웨어 도구가 공식적으로 공개가 안되어 있고 사설
+                사이트를 통해서나 구할 수 있는데, 악성코드가 유포되기 딱 좋은 환경으로
+                보인다.
+              </li>
+            </ul>
+            <p>
+              결국 2026년 11월 기준으로 SATA-to-USB 제품은 뭘 구매하든 뽑기에 가까우며, 어떤
+              제품을 받게 될지는 아무도 알 수 없다.
+            </p>
+            <p>
+              내 SATA-to-USB에 어떤 컨트롤러가 달려 있는지는 다음 방법으로 알 수 있다.
+            </p>
+            <ul>
+              <li>
+                <strong>Windows</strong>: 장치 관리자에 들어가서 장치 이름을 확인한다.
+              </li>
+              <li>
+                <strong>Linux</strong>: <code>lsusb -v</code>로 확인한다.
+              </li>
+            </ul>
+            <h2>
+              2. 데이터 프로토콜
             </h2>
             <p>
               <code>BOT (Bulk-Only Transport)</code>을 사용하는지, 아니면 <code>UAS (USB Attached SCSI)</code>를
@@ -144,14 +193,14 @@
             <p>
               SATA-to-USB 어댑터에서 사용하는 컨트롤러마다 지원하는 SCSI 커맨드가 다르다.
               <code>READ</code>와 <code>WRITE</code> 같은 데이터 명령어만 구현되어 있으면 제 아무리 디스크가
-              TRIM이나 SECURE ERASE 같은 고급 기능을 지원하고 있어도 사용할 수 없다.
+              <code>TRIM</code>이나 <code>SECURE ERASE</code> 같은 고급 기능을 지원하고 있어도 사용할 수 없다.
             </p>
             <p>
               보통 <code>BOT</code>과 <code>UAS</code> 프로토콜은 사람들이 잘 확인하는데, 어떤 SCSI 커맨드가
               지원되어야 하는지까지는 사람들이 잘 모르는 것 같다.
             </p>
             <h3>
-              TRIM 지원 여부 확인
+              <code>TRIM</code> 지원 여부 확인
             </h3>
             <p>
               크게 3가지 경우로 나눌 수 있다.
@@ -190,15 +239,15 @@ sda           0        0B       0B         0
 └─sda2        0        0B       0B         0
 </code></pre>
             <p>
-              OS에서 discard 기능을 쓰고 있진 않지만, 하드웨어에서 TRIM과 UNMAP이 지원되는지
-              여부는 다음 2가지를 확인해보면 된다.
+              OS에서 discard 기능을 쓰고 있진 않지만, 하드웨어에서 <code>TRIM</code>과 <code>UNMAP</code>이
+              지원되는지 여부는 다음 2가지를 확인해보면 된다.
             </p>
             <ol>
               <li>
-                내 SCSI 컨트롤러가 UNMAP을 지원하는지
+                내 SCSI 컨트롤러가 <code>UNMAP</code>을 지원하는지
               </li>
               <li>
-                내 SATA 디스크가 TRIM을 지원하는지
+                내 SATA 디스크가 <code>TRIM</code>을 지원하는지
               </li>
             </ol>
             <p>
@@ -249,24 +298,24 @@ Logical block provisioning VPD page (SBC)
   Optimal unmap granularity: 0 blocks [not reported]
 </code></pre>
             <p>
-              다음으로는 SATA 디스크가 TRIM을 지원하는지 확인해보자. 우선 <code>hdparm</code> 명령어를
+              다음으로는 SATA 디스크가 <code>TRIM</code>을 지원하는지 확인해보자. 우선 <code>hdparm</code> 명령어를
               설치한다.
             </p>
             <pre><code>apt install hdparm
 </code></pre>
             <p>
-              그 다음 <code>hdparm -I /dev/sda</code>로 ATA IDENTIFY 명령어를 전송한다 (SCSI 컨트롤러가
-              ATA PASSTHROUGH를 지원하지 않으면 실패할 수도 있다).
+              그 다음 <code>hdparm -I /dev/sda</code>로 <code>ATA IDENTIFY</code> 명령어를 전송한다 (SCSI
+              컨트롤러가 <code>ATA PASS-THROUGH</code>를 지원하지 않으면 실패할 수도 있다).
             </p>
             <p>
-              다음과 같이 TRIM 지원이 출력되면 디스크도 TRIM을 지원하는 것을 알 수 있다.
+              다음과 같이 <code>TRIM</code> 지원이 출력되면 디스크도 <code>TRIM</code>을 지원하는 것을 알 수 있다.
             </p>
             <pre><code># hdparm -I /dev/sda | grep -i trim
 	   *	Data Set Management TRIM supported (limit 8 blocks)
 	   *	Deterministic read ZEROs after TRIM
 </code></pre>
             <p>
-              이 경우 다음과 같은 과정을 거쳐서 TRIM 지원을 활성화할 수 있다.
+              이 경우 다음과 같은 과정을 거쳐서 <code>TRIM</code> 지원을 활성화할 수 있다.
             </p>
             <ol>
               <li>
@@ -302,7 +351,7 @@ fstrim: /: the discard operation is not supported
 </code></pre>
             <p>
               참고로 위의 경우에는 UNMAP 미지원되는 환경에서 사용하던 디스크를 SATA-to-USB만
-              바꾼 후 실행한 결과이다. 아마 미사용 공간을 전부 다 TRIM한 것 같다.
+              바꾼 후 실행한 결과이다. 아마 미사용 공간을 전부 다 <code>TRIM</code>한 것 같다.
             </p>
             <h3>
               SCSI 명령어 ↔ ATA 명령어 간 매핑
@@ -313,23 +362,42 @@ fstrim: /: the discard operation is not supported
               기술 위원회에서 개발했다.
             </p>
             <h2>
-              필자가 사용하고 있는 SATA-to-USB
+              내가 사용해본 SATA-to-USB
             </h2>
+            <h3>
+              넥스트유 NEXT-215U3
+            </h3>
             <p>
-              UGREEN의 <strong>CM321-70609</strong>를 사용하고 있다. 라즈베리파이4에 꽂아서 OS 디스크로
-              사용하고 있다.
+              쿠팡에서 구매했다. 플라스틱으로 된 인클로저도 딸려온다.
+            </p>
+            <p>
+              <img alt="넥스트유 NEXT-215U3" src="/static/img/notes/sata-to-usb1.jpg">
+            </p>
+            <p>
+              구매는 2026년 10월에 했으며, ASM1153E이 달려 있었다. 다만 <code>TRIM</code> 지원이 안되는
+              버전의 펌웨어 (<code>220901_A1_00_00.bin</code>)가 구워져 있었다. 그것만 빼면 기능 자체는
+              굉장히 안정적이었다.
+            </p>
+            <h3>
+              UGREEN CM321-70609
+            </h3>
+            <p>
+              알리익스프레스에서 구매했다. Ugreen Official Store라고 되어 있는 스토어에서
+              구매했다.
             </p>
             <p>
               <img alt="UGREEN의 CM321-70609" src="/static/img/notes/sata-to-usb2.jpg">
             </p>
             <p>
-              다만 기능은 잘 지원하지만 SATA 연결부에 디스크를 꽂고 나서 조금만 힘을 주면
-              흔들린다는 문제가 있어서, 테이프로 고정해두었다. 고정 문제 때문에 웬만해선
-              인클로저가 포함되어 있는 제품을 사는 게 나을 듯하다.
+              구매는 2026년 11월에 했으며, RTL9210이 달려 있었다. 굉장히 뒤통수가 얼얼했는데
+              상품 페이지에는 ASM1153E 그림이 올려져 있는데다가, 예전에는 실제로 ASM1153E를
+              사용했던 것으로 보인다. 칩이 바뀌었는데도 <code>CM321-70609</code>라는 모델명 그대로
+              판매를 하고 있었다.
             </p>
             <p>
-              기능이 올바르게 지원되는지 걱정된다면 제품 설명에 "UAS 지원", "TRIM
-              지원"이라는 말이 적혀 있는지 확인해보면 좋을 듯하다.
+              UAS나 <code>TRIM</code>은 잘 지원했지만 칩이 문제인지 펌웨어가 문제인지 굉장히 불안정한
+              모습을 보여줬다. 사용 중에 갑자기 뻗는다든지, <code>smartctl -x</code>를 실행하면 완전히
+              맛이 간다든지...
             </p>
           </div>
         </div>
